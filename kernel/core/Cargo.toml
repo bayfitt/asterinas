@@ -50,6 +50,7 @@ osdk-frame-allocator.workspace = true
 osdk-heap-allocator.workspace = true
 ostd.workspace = true
 ostd-pod.workspace = true
+puzzlefs-format.workspace = true
 paste.workspace = true
 rand = { workspace = true, features = ["small_rng", "std_rng"] }
 ring-buffer.workspace = true

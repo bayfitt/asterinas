@@ -1,0 +1,13 @@
+[package]
+name = "puzzlefs-pack"
+version = "0.1.0"
+edition = "2024"
+license = "MPL-2.0"
+publish = false
+
+[workspace]
+resolver = "3"
+
+[dependencies]
+fastcdc = "=5.0.0"
+puzzlefs-format = { path = "../../kernel/libs/puzzlefs-format" }

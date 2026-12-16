@@ -13,6 +13,7 @@ pub(crate) mod ext2;
 pub(crate) mod overlayfs;
 pub(crate) mod procfs;
 pub(crate) mod pseudofs;
+pub(crate) mod puzzlefs;
 pub(crate) mod ramfs;
 pub(crate) mod sysfs;
 pub(crate) mod tmpfs;
@@ -30,6 +31,7 @@ pub(super) fn init() {
     pseudofs::init();
 
     ext2::init();
+    puzzlefs::init();
     exfat::init();
     overlayfs::init();
     virtiofs::init();

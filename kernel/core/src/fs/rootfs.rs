@@ -39,7 +39,7 @@ use aster_cmdline::parse::ParamStorage;
 use spin::once::Once;
 
 use super::{
-    ext2,
+    ext2, puzzlefs,
     vfs::{
         file_system::FsFlags,
         path::{FsPath, Mount, MountNamespace, Path, PathResolver, PerMountFlags},
@@ -49,7 +49,8 @@ use super::{
 use crate::prelude::*;
 
 /// Filesystem types supported for the root filesystem.
-pub(crate) static SUPPORTED_ROOTFS_TYPES: &[&dyn DynFsType] = &[&ext2::EXT2_TYPE];
+pub(crate) static SUPPORTED_ROOTFS_TYPES: &[&dyn DynFsType] =
+    &[&ext2::EXT2_TYPE, &puzzlefs::PUZZLEFS_TYPE];
 
 /// Mounts and switches to the root filesystem configured by the kernel command line.
 ///
@@ -136,6 +137,32 @@ fn rootfs_types() -> &'static [&'static dyn DynFsType] {
 
 static ROOT_PATH: Once<String> = Once::new();
 aster_cmdline::define_kv_param!("root", ROOT_PATH);
+
+// Trust comes from the host boot configuration. The digest on the block
+// device alone only detects corruption, since a replacement can change both.
+static PUZZLE_DIGEST: Once<String> = Once::new();
+aster_cmdline::define_kv_param!("puzzlefs_sha256", PUZZLE_DIGEST);
+
+pub(in crate::fs) fn verify_puzzle_digest(digest: &[u8; 32]) -> Result<()> {
+    let Some(pin) = PUZZLE_DIGEST.get() else {
+        return Ok(());
+    };
+    let (hex, remainder) = pin.as_bytes().as_chunks::<2>();
+    if hex.len() != digest.len() || !remainder.is_empty() {
+        return Err(errno!(EIO, "invalid puzzlefs_sha256"));
+    }
+    for (pair, &byte) in hex.iter().zip(digest) {
+        let value = core::str::from_utf8(pair)
+            .ok()
+            .filter(|s| s.bytes().all(|b| b.is_ascii_hexdigit()))
+            .and_then(|s| u8::from_str_radix(s, 16).ok());
+        if value != Some(byte) {
+            error!("puzzlefs manifest pin mismatch");
+            return Err(errno!(EIO, "puzzlefs manifest pin mismatch"));
+        }
+    }
+    Ok(())
+}
 
 static INIT_PATH: Once<String> = Once::new();
 aster_cmdline::define_kv_param!("init", INIT_PATH);
